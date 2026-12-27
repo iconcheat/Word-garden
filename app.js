@@ -24,6 +24,7 @@ const sfxLoads={correct:fetch('./assets/correct.mp3').then(r=>r.arrayBuffer()).c
 function unlockMedia(){mediaUnlocked=true;syncMusic();try{if(!audioCtx){const C=window.AudioContext||window.webkitAudioContext;if(C){audioCtx=new C();for(const [key,load] of Object.entries(sfxLoads))load.then(data=>data&&audioCtx.decodeAudioData(data)).then(buf=>{if(buf)sfxBuffers[key]=buf}).catch(()=>{})}}audioCtx?.resume().catch(()=>{})}catch{}}
 function effect(correct){if(!effectsOn)return;const buf=sfxBuffers[correct?'correct':'wrong'];if(buf&&audioCtx?.state==='running'){const src=audioCtx.createBufferSource();src.buffer=buf;src.connect(audioCtx.destination);src.start();return}const el=correct?goodSound:badSound;try{el.currentTime=0;el.play().catch(()=>{})}catch{}}
 document.addEventListener('pointerdown',unlockMedia,{once:true});document.addEventListener('keydown',unlockMedia,{once:true});
+document.addEventListener('click',()=>{if(!mediaUnlocked||audioCtx?.state!=='running'||(musicOn&&bgm.paused&&!speaking))unlockMedia()},{capture:true});
 document.addEventListener('visibilitychange',syncMusic);
 $('musicBtn').onclick=()=>{musicOn=!musicOn;mediaUnlocked=true;try{localStorage.setItem('wg-music',musicOn?'on':'off')}catch{}soundButtons();syncMusic()};
 $('effectsBtn').onclick=()=>{effectsOn=!effectsOn;try{localStorage.setItem('wg-effects',effectsOn?'on':'off')}catch{}soundButtons();if(effectsOn)effect(true)};
