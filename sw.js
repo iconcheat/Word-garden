@@ -1,6 +1,6 @@
 // Cache only app shell and assets, never user vocabulary or scores.
-const CACHE='word-garden-v7';
-const SHELL=['./','./index.html','./style.css','./app.js','./style.css?v=4.1','./app.js?v=4.1','./manifest.webmanifest','./assets/icon-192.png','./assets/icon-512.png','./assets/nunito.ttf','./assets/garden-music.mp3','./assets/correct.mp3','./assets/wrong.mp3','./assets/abc.mp3','./assets/lesson.mp3'];
+const CACHE='word-garden-v8';
+const SHELL=['./','./index.html','./style.css','./app.js','./style.css?v=4.2','./app.js?v=4.2','./manifest.webmanifest','./assets/icon-192.png','./assets/icon-512.png','./assets/nunito.ttf','./assets/garden-music.mp3','./assets/correct.mp3','./assets/wrong.mp3','./assets/rush.mp3','./assets/abc.mp3','./assets/lesson.mp3'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL.map(path=>new Request(path,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('word-garden-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{
