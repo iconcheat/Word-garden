@@ -55,7 +55,8 @@ function setOptions(){return state.sets.map(s=>'<option value="'+esc(s.id)+'" '+
 function shuffle(a){let b=[...a];for(let i=b.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b}
 const [cueMap,lessons]=[{"k": [0.0, 0.475], "ae": [0.655, 0.2070625], "t": [1.0420625, 0.44], "k_ae_t": [1.6620625, 0.245625], "d_ao": [2.0876875, 0.3901875], "g": [2.657875, 0.240125], "d_ao_g": [3.078, 0.55675], "f": [3.81475, 0.45], "ih": [4.44475, 0.1745], "sh": [4.79925, 0.2486875], "f_ih_sh": [5.2279375, 0.4146875], "b_er": [5.822625, 0.3635], "d": [6.366125, 0.2610625], "b_er_d": [6.8071875, 0.297375], "aa_r": [7.2845625, 0.43325], "k_aa_r": [7.8978125, 0.4531875], "b_ah": [8.531, 0.2745], "s": [8.9855, 0.2336875], "b_ah_s": [9.3991875, 0.4845625], "b_uh": [10.06375, 0.2665625], "b_uh_k": [10.5103125, 0.354875], "ah": [11.0451875, 0.192625], "n": [11.4178125, 0.209375], "s_ah_n": [11.8071875, 0.500875], "m": [12.4880625, 0.23425], "uw": [12.9023125, 0.22375], "m_uw_n": [13.3060625, 0.563625], "s_t_aa_r": [14.0496875, 0.587125], "ih_l_k": [14.8168125, 0.3553125], "m_ih_l_k": [15.352125, 0.5933125], "hh": [16.1254375, 0.405], "aw": [16.7104375, 0.2541875], "hh_aw_s": [17.144625, 0.6091875], "ae_p": [17.9338125, 0.3221875], "ax_l": [18.436, 0.4074375], "ae_p_ax_l": [19.0234375, 0.642375], "b_ax": [19.8458125, 0.2604375], "n_ae": [20.28625, 0.3514375], "n_ax": [20.8176875, 0.257875], "b_ax_n_ae_n_ax": [21.2555625, 0.489625], "r_ae_b": [21.9251875, 0.3458125], "ih_t": [22.451, 0.284875], "r_ae_b_ih_t": [22.915875, 0.405125], "eh_l": [23.501, 0.484875], "ax": [24.165875, 0.18775], "f_ax_n_t": [24.533625, 0.3526875], "eh_l_ax_f_ax_n_t": [25.0663125, 0.532625], "l_ay": [25.7789375, 0.372], "ax_n": [26.3309375, 0.339125], "l_ay_ax_n": [26.8500625, 0.4525], "t_ay": [27.4825625, 0.351125], "g_er": [28.0136875, 0.3846875], "t_ay_g_er": [28.578375, 0.4733125], "p_eh_n": [29.2316875, 0.489375], "s_ax_l": [29.9010625, 0.5068125], "p_eh_n_s_ax_l": [30.587875, 0.732], "f_l_aw": [31.499875, 0.484875], "er": [32.16475, 0.2354375], "f_l_aw_er": [32.5801875, 0.48075], "p": [33.2409375, 0.47], "sh_ih_p": [33.8909375, 0.3060625], "ey_k": [34.377, 0.487], "k_ey_k": [35.044, 0.3906875]}, {"cat": [["c", "a", "t"], ["k", "ae", "t"], "k_ae_t", false], "dog": [["do", "g"], ["d_ao", "g"], "d_ao_g", false], "fish": [["f", "i", "sh"], ["f", "ih", "sh"], "f_ih_sh", false], "bird": [["bir", "d"], ["b_er", "d"], "b_er_d", false], "car": [["c", "ar"], ["k", "aa_r"], "k_aa_r", false], "bus": [["bu", "s"], ["b_ah", "s"], "b_ah_s", false], "book": [["boo", "k"], ["b_uh", "k"], "b_uh_k", false], "sun": [["s", "u", "n"], ["s", "ah", "n"], "s_ah_n", false], "moon": [["m", "oo", "n"], ["m", "uw", "n"], "m_uw_n", false], "star": [["s", "t", "ar"], ["s", "t", "aa_r"], "s_t_aa_r", false], "milk": [["m", "ilk"], ["m", "ih_l_k"], "m_ih_l_k", false], "house": [["h", "ou", "se"], ["hh", "aw", "s"], "hh_aw_s", false], "apple": [["ap", "ple"], ["ae_p", "ax_l"], "ae_p_ax_l", true], "banana": [["ba", "na", "na"], ["b_ax", "n_ae", "n_ax"], "b_ax_n_ae_n_ax", true], "rabbit": [["rab", "bit"], ["r_ae_b", "ih_t"], "r_ae_b_ih_t", true], "elephant": [["el", "e", "phant"], ["eh_l", "ax", "f_ax_n_t"], "eh_l_ax_f_ax_n_t", true], "lion": [["li", "on"], ["l_ay", "ax_n"], "l_ay_ax_n", true], "tiger": [["ti", "ger"], ["t_ay", "g_er"], "t_ay_g_er", true], "pencil": [["pen", "cil"], ["p_eh_n", "s_ax_l"], "p_eh_n_s_ax_l", true], "flower": [["flow", "er"], ["f_l_aw", "er"], "f_l_aw_er", true], "ship": [["sh", "i", "p"], ["sh", "ih", "p"], "sh_ih_p", false], "cake": [["c", "ake"], ["k", "ey_k"], "k_ey_k", false]}];
 const tips={cat:'ฟังเสียงสั้นตรงกลาง แล้วเลือก a',dog:'เสียงท้ายคำนี้เขียนด้วย g',fish:'s กับ h อยู่ด้วยกันแทนเสียงเดียว',ship:'เริ่มด้วย sh สองตัว หนึ่งเสียง',bird:'สังเกต ir ตรงกลางคำ',car:'จบด้วย ar เหมือนคำว่า star',star:'เริ่มด้วย s ตามด้วย t แล้วจบด้วย ar',milk:'ฟังท้ายคำให้ดี มี l ก่อน k',bus:'เสียงตรงกลางเขียนด้วย u',book:'มี o สองตัว ลองเทียบเสียงกับ moon',moon:'มี o สองตัว เสียงต่างจาก book',sun:'ฟังเสียงตรงกลางที่เขียนด้วย u',house:'สังเกต ou และ e ท้ายคำที่ไม่ออกเสียงแยก',apple:'มี p ติดกันสองตัว และลงท้ายด้วย le',banana:'นับ a ให้ครบสามตัว',rabbit:'มี b ติดกันสองตัว',elephant:'ph ในคำนี้แทนเสียงเดียวกับ f',lion:'ขึ้นต้นด้วย li แล้วต่อด้วย on',tiger:'สังเกต i ในช่วงแรก และ er ท้ายคำ',pencil:'c ในคำนี้ออกเสียงเหมือน s',flower:'สังเกต ow ตรงกลาง แล้วจบด้วย er',cake:'e ท้ายคำช่วยให้ a ออกเสียงยาว'};
-let lesson=null,lessonBuffer,playingCue,lessonToken=0;
+const alphabet=[[0.0, 0.24175], [0.42175, 0.35175], [0.9535, 0.3191875], [1.4526875, 0.341875], [1.9745625, 0.22025], [2.3748125, 0.3119375], [2.86675, 0.4078125], [3.4545625, 0.52475], [4.1593125, 0.225], [4.5643125, 0.4183125], [5.162625, 0.364625], [5.70725, 0.4819375], [6.3691875, 0.4120625], [6.96125, 0.3974375], [7.5386875, 0.216875], [7.9355625, 0.3925625], [8.508125, 0.3515], [9.039625, 0.4335625], [9.6531875, 0.4105], [10.2436875, 0.339125], [10.7628125, 0.3785625], [11.321375, 0.296], [11.797375, 0.8474375], [12.8248125, 0.415125], [13.4199375, 0.36], [13.9599375, 0.3416875]];
+let alphabetBuffer,lesson=null,lessonBuffer,playingCue,lessonToken=0;
 function silenceLesson(){
  lessonToken++;
  if(playingCue){try{playingCue.stop()}catch{}playingCue=null}
@@ -77,11 +78,24 @@ async function playLesson(kind,which){
  speaking=true;unlockMedia();syncMusic();
  const highlight=i=>document.querySelectorAll('.part').forEach((b,j)=>b.classList.toggle('lit',i===j));
  try{
- if(kind==='names'||!data){
- const names=kind==='names';
- if(names){for(const [i,c] of [...w.word].entries()){if(token!==lessonToken)return;if(!/[a-z]/i.test(c))continue;
- document.querySelectorAll('.letterName').forEach((b,j)=>b.classList.toggle('lit',i===j));await speakText(c.toLowerCase()==='a'?'ay':c.toUpperCase(),.7,token)}}
- else await speakText(w.word,kind==='slow'?.55:.85,token)
+ if(kind==='names'){
+ if(!audioCtx)throw Error('audio');
+ await audioCtx.resume();
+ if(!alphabetBuffer)alphabetBuffer=await audioCtx.decodeAudioData(await (await fetch('./assets/abc.mp3')).arrayBuffer());
+ for(const [i,c] of [...w.word.toLowerCase()].entries()){
+  if(token!==lessonToken)return;
+  if(!/[a-z]/.test(c))continue;
+  document.querySelectorAll('.letterName').forEach((b,j)=>b.classList.toggle('lit',i===j));
+  const [from,length]=alphabet[c.charCodeAt(0)-97];
+  await new Promise(resolve=>{
+   const src=audioCtx.createBufferSource();
+   playingCue=src;src.buffer=alphabetBuffer;src.connect(audioCtx.destination);
+   src.onended=resolve;src.start(0,from,length)
+  });
+  await new Promise(done=>setTimeout(done,290))
+ }
+ }else if(!data){
+ await speakText(w.word,kind==='slow'?.55:.85,token)
  }else{
  if(!audioCtx)throw Error('unavailable');
  await audioCtx.resume();
@@ -94,7 +108,7 @@ async function playLesson(kind,which){
  if(i<seq.length-1)await new Promise(done=>setTimeout(done,230))
  }
  }
- }catch{if(token===lessonToken)await speakText(w.word,.78,token)}
+ }catch{if(token===lessonToken){if(kind==='names')notify('โหลดเสียงตัวอักษรไม่ได้ ลองเปิดเกมออนไลน์อีกครั้ง');else await speakText(w.word,.78,token)}}
  finally{if(token===lessonToken){highlight(-1);document.querySelectorAll('.letterName').forEach(b=>b.classList.remove('lit'));speaking=false;syncMusic()}}
 }
 function beginLesson(){
