@@ -70,3 +70,8 @@
 - เรียงตัวอักษร: ตอบผิดแล้วคืนตัวอักษรทั้งหมดทันที ให้ลองคำเดิมต่อโดยไม่ต้องกดล้าง
 - โหมดแข่งกับเวลาแทนสะกดเอง เลือก 30, 60 หรือ 120 วินาที; ตอบถูกไปข้อถัดไปอัตโนมัติ ตอบผิดลองใหม่ได้ หมดเวลาแสดงจำนวนที่สะกดสำเร็จและเวลาที่ใช้ คำที่ยังไม่ได้ทำจะไม่นับผิด
 - แบบทดสอบก่อนสอบยังใช้การพิมพ์สะกดเองเหมือนเดิม
+
+## v5.0 — Phase 2 and Phase 3 pilot
+- Daily review of up to five due words using 1/3/7/14-day intervals, adapting practice by recall stage. First-try stars are counted once per word per day; mistakes shorten the review interval. Old scores remain usable.
+- Slow and normal pronunciation buttons for all words, curated segmented audio for the built-in lessons, and Wikimedia Commons image lookup from the parent editor. New custom words use device voice and do not automatically claim a phonics breakdown.
+- Optional shared catalog and anonymous score queue through a private Google Apps Script spreadsheet. Setup code, manifest and configuration instructions are in backend/. No shared key or personal data is committed to this public repo. Scores from private sets stay on device. Ranked classrooms are a later phase.
