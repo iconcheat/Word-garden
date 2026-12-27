@@ -37,6 +37,14 @@ check();nextWord();assert.equal(state.syncQueue.length,1);assert.equal(state.syn
 let backup=validateBackup(JSON.parse(JSON.stringify(state)));assert.equal(backup.syncQueue.length,1);assert.deepEqual(backup.sets.at(-1).remote,downloaded[0].remote);assert.equal(backup.players[1].stats[w.id].stars,1);
 assert.equal(first.history.length,0);showParent();historyView();$('resetStats').onclick();assert.equal(player().history.length,0);assert.equal(first.stats[id].correct,2);assert.equal(state.syncQueue.length,0);
 assert(!validEndpoint('https://evil.example/macros/s/test/exec'));assert(validEndpoint(cloud.url));
+const link='#room=example.'+src+'.'+'b'.repeat(64);
+assert(!parseRoom(link+'x'));assert(!parseRoom('#room=https://evil.'+src+'.'+'b'.repeat(64)));
+cloud=null;storeInvite(link);showHome();await syncRoom();assert(!cloud);
+navigator.onLine=true;callCloud=async c=>{assert.equal(c.url,'https://script.google.com/macros/s/example/exec');return data};
+await syncRoom();assert.equal(cloud.sendScores,false);assert.equal(readInvite(),'');assert.equal(active().name,'Pilot');
+cloud.sendScores=true;storeInvite(link);await syncRoom();assert(cloud.sendScores);
+data.sets[0].name='Updated';await syncRoom(true);assert.equal(active().name,'Updated');
+console.log('PASS room invite, offline retry, consent, refresh');
 console.log('PASS learning, migration, adaptive fill, anonymous queue, backup, isolation');
 process.exit()
 })().catch(e=>{console.error(e);process.exit(1)})

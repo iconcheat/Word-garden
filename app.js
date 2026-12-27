@@ -198,10 +198,10 @@ async function refreshCatalog(){
  const config=cloud;lastCatalogCheck=Date.now();cloudBusy=true
  try{
   const data=await callCloud(config,'catalog'),sets=await normalizeCatalog(data)
-  if(cloud!==config||screen!=='home'||$('dialog').open)return
-  let changed=false;
-  for(const set of sets){const i=state.sets.findIndex(x=>x.id===set.id);if(i<0){state.sets.push(set);changed=true}else if(JSON.stringify(state.sets[i])!==JSON.stringify(set)){state.sets[i]=set;changed=true}}
-  if(changed){await save();if(screen==='home'&&!$('dialog').open){showHome();notify('อัปเดตชุดคำศัพท์ออนไลน์แล้ว')}}
+  if(cloud!==config||screen!=='home'||$('dialog').open){lastCatalogCheck=0;return}
+  let changed=false;let added=0;
+  for(const set of sets){const i=state.sets.findIndex(x=>x.id===set.id);if(i<0){state.sets.push(set);added+=set.words.length;changed=true}else if(JSON.stringify(state.sets[i])!==JSON.stringify(set)){state.sets[i]=set;changed=true}}
+  if(changed){await save();if(screen==='home'&&!$('dialog').open){showHome();notify(added?'มีชุดใหม่ '+added+' คำ · เลือกได้ที่ชุดคำศัพท์':'อัปเดตชุดคำศัพท์ออนไลน์แล้ว')}}
  }catch(_){/* keep offline catalog */}finally{cloudBusy=false}
 }
 function showCloud(){
@@ -217,7 +217,7 @@ function showCloud(){
   const config={url,key,sendScores};
   try{
    const data=await callCloud(config,'catalog'),sets=await normalizeCatalog(data);config.source=data.source;
-   persistCloud(config);lastCatalogCheck=Date.now();
+   storeInvite();persistCloud(config);lastCatalogCheck=Date.now();
    for(const set of sets){const i=state.sets.findIndex(x=>x.id===set.id);if(i<0)state.sets.push(set);else state.sets[i]=set}
    if(sets.length)state.active=sets[0].id;
    await save();cloudError='';closeModal();showParent();notify('ดาวน์โหลด '+sets.length+' ชุดแล้ว'); 
@@ -227,7 +227,7 @@ function showCloud(){
  };
  if($('sendCloud'))$('sendCloud').onclick=()=>flushCloud(true);
  if($('disconnectCloud'))$('disconnectCloud').onclick=()=>{
-  if(cloudBusy)return notify('กำลังรับส่งข้อมูล');localStorage.removeItem(CLOUD_KEY);cloud=null;cloudError='';closeModal();showParent();notify('ยกเลิกการเชื่อมต่อแล้ว')
+  if(cloudBusy)return notify('กำลังรับส่งข้อมูล');storeInvite();localStorage.removeItem(CLOUD_KEY);cloud=null;cloudError='';closeModal();showParent();notify('ยกเลิกการเชื่อมต่อแล้ว')
  }
 }
 async function flushCloud(manual=false){
@@ -252,7 +252,62 @@ function restoreRemote(raw,set){
  if(r&&validSource(r.source)&&validRemoteId(r.setId)&&set.id.startsWith('cloud-'+r.source+'-'))set.remote={source:r.source,setId:r.setId};
  return set
 }
-window.addEventListener('online',()=>{if(state){flushCloud().then(refreshCatalog)}});
+function parseRoom(hash){
+ const match=/^#room=([A-Za-z0-9_-]{1,200})\.([a-f0-9-]{36})\.([a-f0-9]{64})$/.exec(hash)
+ if(!match||!validSource(match[2]))return null
+ return {url:'https://script.google.com/macros/s/'+match[1]+'/exec',source:match[2],key:match[3],sendScores:false}
+}
+const roomPending='wg-room-pending'
+let memoryInvite=''
+function readInvite(){try{return sessionStorage.getItem(roomPending)||memoryInvite}catch{return memoryInvite}}
+function storeInvite(value=''){
+ memoryInvite=value
+ try{if(value)sessionStorage.setItem(roomPending,value);else sessionStorage.removeItem(roomPending)}catch{}
+}
+function captureRoom(){
+ if(!location.hash.startsWith('#room='))return
+ const invite=parseRoom(location.hash)
+ if(!invite){notify('ลิงก์ห้องไม่ครบ กรุณาเปิดลิงก์เดิมอีกครั้ง');return}
+ if(cloud&&(invite.url!==cloud.url||invite.source!==cloud.source)&&!confirm('เปลี่ยนห้องเรียนบนเครื่องนี้หรือไม่? คะแนนเดิมยังอยู่ในเครื่อง และจะไม่เปิดส่งคะแนนให้ห้องใหม่')){
+  storeInvite()
+ }else storeInvite(location.hash)
+ history.replaceState(null,'',location.pathname+location.search)
+}
+async function syncRoom(force=false){
+ if(!state||cloudBusy)return
+ const pending=readInvite(),invite=parseRoom(pending)
+ if(!invite){
+  if(force)lastCatalogCheck=0
+  await flushCloud();return refreshCatalog()
+ }
+ if(screen!=='home'||$('dialog').open)return
+ if(!navigator.onLine){notify('จะโหลดห้องเรียนเมื่อออนไลน์');return}
+ cloudBusy=true
+ notify('กำลังโหลดคำศัพท์จากห้องเรียน…')
+ try{
+  const sets=await normalizeCatalog(await callCloud(invite,'catalog'))
+  if(!sets.some(s=>s.words.length))throw Error()
+  if(pending!==readInvite()||screen!=='home'||$('dialog').open)return
+  invite.sendScores=!!(cloud?.url===invite.url&&cloud.source===invite.source&&cloud.sendScores)
+  persistCloud(invite)
+  for(const set of sets){
+   const i=state.sets.findIndex(s=>s.id===set.id)
+   if(i<0)state.sets.push(set);else state.sets[i]=set
+  }
+  state.active=sets.find(s=>s.words.length).id
+  await save()
+  if(!storageOK)return
+  storeInvite()
+  lastCatalogCheck=Date.now()
+  if(screen==='home'&&!$('dialog').open){showHome();notify('เข้าห้องแล้ว · '+sets.reduce((n,s)=>n+s.words.length,0)+' คำ พร้อมเล่น!')}
+ }catch{notify('ยังโหลดห้องไม่ได้ เล่นชุดเดิมก่อนได้ ระบบจะลองใหม่')}
+ finally{cloudBusy=false}
+ if(invite.sendScores)flushCloud()
+}
+window.addEventListener('hashchange',()=>{if(state){captureRoom();syncRoom(true)}})
+window.addEventListener('online',()=>syncRoom(true))
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastCatalogCheck>30000)syncRoom(true)})
+
 
 let rushSource=null
 function syncMusic(){
@@ -403,7 +458,7 @@ function moveLesson(step){
  screen='lesson';game=null;lesson.stage=0;drawLesson();playLesson('word')
 }
 
-function showHome(){stopGameVoice();leaveLesson();cancelCheck();stopRoundTimers();screen='home';game=null;syncMusic();const s=active(),p=progress(s);app.innerHTML='<div class="wrap">'+profileRow()+'<section class="hero"><div><div class="eyebrow">🌼 MY LITTLE ENGLISH GARDEN</div><h1>คำศัพท์สนุก ๆ<br>มาเล่นกันเถอะ!</h1><p>เลือกเกมที่ชอบ แล้วฝึกสะกดคำภาษาอังกฤษ<br>เก่งขึ้นอีกนิดทุกวัน</p></div><div class="hero-art" aria-hidden="true"><div class="orb"></div>🐻<span class="spark">✿</span><span class="letter">A</span><span class="letter b">B</span></div></section><div class="section-head"><h2>วันนี้อยากเล่นอะไร?</h2><div class="set-picker"><label for="setSelect" class="subtle">ชุดคำศัพท์</label><select id="setSelect">'+setOptions()+'</select></div></div><button class="learnStart" id="learnStart" '+(!p.total?'disabled':'')+'><span>📖</span><b>ห้องเรียนคำศัพท์</b><small>ฟังเสียง • เรียงตาม • ลองสะกดเอง</small></button><div class="modes">'+Object.entries(modes).map(([id,[icon,name,desc]])=>'<button class="mode" data-mode="'+id+'" '+(!p.total?'disabled':'')+'><span class="mode-icon">'+icon+'</span><strong>'+name+'</strong><span class="subtle">'+desc+'</span></button>').join('')+'</div><div class="section-head"><h2>สวนของหนู 🌿</h2><span class="subtle">'+esc(s.name)+'</span></div><section class="summary-card"><div><h3>เติบโตไปด้วยกัน</h3><div class="progress"><div style="width:'+p.pct+'%"></div></div><span class="mini">'+p.done+' จาก '+p.total+' คำที่จำได้ (ถูกติดกัน 2 ครั้ง)</span></div><div><div class="count">'+p.done+'</div><div class="subtle">จำได้แล้ว</div></div><div><div class="count warm">'+p.review+'</div><div class="subtle">คำที่ควรฝึกซ้ำ</div></div><button class="primary" id="reviewBtn" '+(!p.review?'disabled':'')+'>🌱 ฝึกคำที่ตอบผิด</button></section>'+learningPanel(s)+'</div>'; bindProfile();$('dailyReview').onclick=startDaily;$('learnStart').onclick=beginLesson;$('setSelect').onchange=e=>{state.active=e.target.value;save();showHome()};document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>b.dataset.mode==='timed'?pickDuration():start(b.dataset.mode));$('reviewBtn').onclick=()=>start('tiles',true)}
+function showHome(){if(readInvite())setTimeout(()=>syncRoom(),0);stopGameVoice();leaveLesson();cancelCheck();stopRoundTimers();screen='home';game=null;syncMusic();const s=active(),p=progress(s);app.innerHTML='<div class="wrap">'+profileRow()+'<section class="hero"><div><div class="eyebrow">🌼 MY LITTLE ENGLISH GARDEN</div><h1>คำศัพท์สนุก ๆ<br>มาเล่นกันเถอะ!</h1><p>เลือกเกมที่ชอบ แล้วฝึกสะกดคำภาษาอังกฤษ<br>เก่งขึ้นอีกนิดทุกวัน</p></div><div class="hero-art" aria-hidden="true"><div class="orb"></div>🐻<span class="spark">✿</span><span class="letter">A</span><span class="letter b">B</span></div></section><div class="section-head"><h2>วันนี้อยากเล่นอะไร?</h2><div class="set-picker"><label for="setSelect" class="subtle">ชุดคำศัพท์</label><select id="setSelect">'+setOptions()+'</select></div></div><button class="learnStart" id="learnStart" '+(!p.total?'disabled':'')+'><span>📖</span><b>ห้องเรียนคำศัพท์</b><small>ฟังเสียง • เรียงตาม • ลองสะกดเอง</small></button><div class="modes">'+Object.entries(modes).map(([id,[icon,name,desc]])=>'<button class="mode" data-mode="'+id+'" '+(!p.total?'disabled':'')+'><span class="mode-icon">'+icon+'</span><strong>'+name+'</strong><span class="subtle">'+desc+'</span></button>').join('')+'</div><div class="section-head"><h2>สวนของหนู 🌿</h2><span class="subtle">'+esc(s.name)+'</span></div><section class="summary-card"><div><h3>เติบโตไปด้วยกัน</h3><div class="progress"><div style="width:'+p.pct+'%"></div></div><span class="mini">'+p.done+' จาก '+p.total+' คำที่จำได้ (ถูกติดกัน 2 ครั้ง)</span></div><div><div class="count">'+p.done+'</div><div class="subtle">จำได้แล้ว</div></div><div><div class="count warm">'+p.review+'</div><div class="subtle">คำที่ควรฝึกซ้ำ</div></div><button class="primary" id="reviewBtn" '+(!p.review?'disabled':'')+'>🌱 ฝึกคำที่ตอบผิด</button></section>'+learningPanel(s)+'</div>'; bindProfile();$('dailyReview').onclick=startDaily;$('learnStart').onclick=beginLesson;$('setSelect').onchange=e=>{state.active=e.target.value;save();showHome()};document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>b.dataset.mode==='timed'?pickDuration():start(b.dataset.mode));$('reviewBtn').onclick=()=>start('tiles',true)}
 function start(mode,review=false,duration=60){stopRoundTimers();const s=active();let words=shuffle(s.words.filter(w=>!review||retry(w)));if(!words.length)return notify('ยังไม่มีคำศัพท์ในชุดนี้');game={setId:s.id,setName:s.name,startedAt:Date.now(),mode,review,words,index:0,results:[],firstTry:true};if(mode==='timed'){game.duration=[30,60,120].includes(duration)?duration:60;game.startedAt=Date.now();game.deadline=game.startedAt+game.duration*1000;game.expired=false}screen='game';prepare();if(isTimed()){roundClock=setInterval(updateRoundClock,50);updateRoundClock()}}
 function prepare(){resetAttempt();const w=game.words[game.index];if(game.daily)game.mode=learningStat(w).level<2?'fill':'tiles';selectedTiles=[];feedback='';answered=false;locked=false;game.firstTry=true;const letters=w.word.toUpperCase().split('').filter(c=>/[A-Z]/.test(c));const filler=Array.from({length:game.daily?Math.max(3,Math.min(6,learningStat(w).level+2)):Math.min(3,Math.max(1,10-letters.length))},()=>String.fromCharCode(65+Math.floor(Math.random()*26)));tiles=shuffle([...letters,...filler]);let pos=w.word.split('').map((c,i)=>/[a-z]/i.test(c)?i:-1).filter(i=>i>=0);fillPositions=shuffle(pos).slice(0,Math.min(10,Math.max(1,Math.ceil(pos.length/(game.daily?2:3))))).sort((a,b)=>a-b);
 if(game.mode==='fill'){
@@ -459,4 +514,4 @@ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hasControlle
 navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{updateRegistration=reg;tryUpdate()}).catch(()=>notify('ยังไม่สามารถเตรียมโหมดออฟไลน์ได้'));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)tryUpdate()});window.addEventListener('online',tryUpdate)}
 if($('updateBtn'))$('updateBtn').onclick=manualUpdate;
-(async()=>{try{db=await openDB();state=await readDB()}catch{db=null;try{state=JSON.parse(localStorage.getItem('word-garden-v1'))}catch{}}if(!state||!state.sets?.length){state=fresh()}if(!state.players?.length){upgrade(state);await save()}loadCloud();status();showHome();flushCloud().then(refreshCatalog);setInterval(()=>{if(state)flushCloud().then(refreshCatalog)},60000);if('serviceWorker'in navigator&&location.protocol!=='file:')initUpdater()})();
+(async()=>{try{db=await openDB();state=await readDB()}catch{db=null;try{state=JSON.parse(localStorage.getItem('word-garden-v1'))}catch{}}if(!state||!state.sets?.length){state=fresh()}if(!state.players?.length){upgrade(state);await save()}loadCloud();status();showHome();captureRoom();syncRoom(true);setInterval(()=>syncRoom(),60000);if('serviceWorker'in navigator&&location.protocol!=='file:')initUpdater()})();
